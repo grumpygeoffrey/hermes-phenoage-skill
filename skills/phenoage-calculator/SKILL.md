@@ -1,7 +1,7 @@
 ---
 name: phenoage-calculator
 description: Compute blood PhenoAge (Levine 2018 biological-age clock) and PhenoAgeAcceleration entirely locally from 9 standard clinical blood markers. No API key, no quota, no data leaves the machine. Use when asked for biological age, PhenoAge, an aging clock, or an age estimate from blood work.
-version: 2.0.1
+version: 2.1.0
 author: grumpygeoffrey
 license: MIT
 platforms: [linux, macos, windows]
@@ -108,8 +108,36 @@ Single-marker effects do not add up exactly (the clock is non-linear in CRP, and
 enters separately); the `combined` residual absorbs the remainder so the effects always
 sum to the real total. `--format json` returns `draws` + `changes` for downstream use.
 
+## Verification & copy discipline
+
+- **After touching the clock, the unit table, or the drivers, run the suite:**
+  `python3 -m unittest discover -s tests -v` from the repo root. The load-bearing test
+  is reconciliation — `sum(effect.years) == change.total` to 1e-12 — because it catches
+  a marker silently dropped from the substitution loop, which otherwise still produces
+  a plausible-looking number.
+- **A large `combined` residual is a bug signal, not "non-linearity".** With Levine 2018
+  it is ~0.00 by construction: every term is linear in `xb` except `ln(CRP)`, and age
+  enters linearly, so the single-marker effects already sum exactly. Anything above a
+  few hundredths means a changed formula or a double-counted term.
+- **Keep every copy byte-identical.** If the clock lives in more than one place — a
+  personal script, the installed skill, a published tap — `md5sum` them all after any
+  edit. Divergence means different callers get different numbers from the same blood
+  draw, and the wrong one is always the one you quote.
+- **A tap repo built through the GitHub Contents API has no `.git` directory**, so
+  `git push` fails with "not a git repository". Update it with GET-blob-sha → PUT, then
+  verify by re-fetching the raw file; the API response echoes what you sent, not what
+  the CDN now serves.
+
 ## Caveats
 
+- **A panel name is not a result.** Albumin and ALP are routinely absent even when a
+  CMP/LFT was ordered — many European primary-care reports omit both across multiple
+  years. Read the actual report and check all nine markers individually before saying a
+  draw is complete; do not infer coverage from the order form. When a draw is short,
+  name the missing markers per draw rather than only the count.
+- **OCR text layers lie by column.** A scanned lab PDF can attach a value to the wrong
+  analyte while still looking like clean text. Reconstruct rows by word coordinates and
+  cross-check anything ambiguous against the rendered page before feeding the clock.
 - **Censored values** (lab prints `<0.3`, `>5`) are rejected with an explicit error.
   Substituting the bound would silently bias the result, so get the number or omit it.
 - Recompute only on **fasted, same-day** draws; don't mix draws across dates.
