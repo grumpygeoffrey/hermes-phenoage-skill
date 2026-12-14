@@ -1,10 +1,10 @@
 ---
 name: phenoage-calculator
 description: Compute blood PhenoAge (Levine 2018 biological-age clock) and PhenoAgeAcceleration entirely locally from 9 standard clinical blood markers. No API key, no quota, no data leaves the machine. Use when asked for biological age, PhenoAge, an aging clock, or an age estimate from blood work.
-version: 2.0.0
+version: 2.0.1
 author: grumpygeoffrey
 license: MIT
-platforms: [linux, macos]
+platforms: [linux, macos, windows]
 tags: [longevity, biological-age, phenoage, aging-clock, blood-work, health]
 related_skills: [blood-work-analyzer, longevity-health-analysis]
 ---
